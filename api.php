@@ -48,6 +48,21 @@ function nullable_id(mixed $value): ?string
     return is_string($value) && $value !== '' ? $value : null;
 }
 
+function format_worker_name(string $firstName, string $middleInitial, string $lastName): string
+{
+    $first = trim($firstName);
+    $mi = rtrim(trim($middleInitial), '.');
+    $last = trim($lastName);
+    $parts = [$first];
+    if ($mi !== '') {
+        $parts[] = $mi . '.';
+    }
+    if ($last !== '') {
+        $parts[] = $last;
+    }
+    return trim(implode(' ', $parts));
+}
+
 function decimal_value(mixed $value, string $label): float
 {
     if (!is_numeric($value) || (float)$value < 0) {
@@ -198,11 +213,12 @@ function save_data(PDO $pdo, array $payload): array
 
         $workerQuery = $pdo->prepare(
             'INSERT INTO workers
-             (id, name, position_id, site_id, override_rate, pca_balance, initial_pca_balance,
+             (id, name, first_name, middle_initial, last_name, position_id, site_id, override_rate, pca_balance, initial_pca_balance,
               phone_number, address, emergency_contact, photo_path, removal_reason, deleted_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-             ON DUPLICATE KEY UPDATE name = VALUES(name), position_id = VALUES(position_id),
-              site_id = VALUES(site_id), override_rate = VALUES(override_rate),
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             ON DUPLICATE KEY UPDATE name = VALUES(name), first_name = VALUES(first_name),
+              middle_initial = VALUES(middle_initial), last_name = VALUES(last_name),
+              position_id = VALUES(position_id), site_id = VALUES(site_id), override_rate = VALUES(override_rate),
               pca_balance = VALUES(pca_balance), initial_pca_balance = VALUES(initial_pca_balance),
               phone_number = VALUES(phone_number), address = VALUES(address),
               emergency_contact = VALUES(emergency_contact), photo_path = VALUES(photo_path),
@@ -211,17 +227,26 @@ function save_data(PDO $pdo, array $payload): array
         $photoPaths = [];
         $workerRateInputs = [];
         foreach ($payload['workers'] as $row) {
-            $name = trim((string)($row['name'] ?? ''));
-            if ($name === '') {
-                respond(['error' => 'Worker name is required.'], 400);
+            $firstName = trim((string)($row['firstName'] ?? ''));
+            $middleInitial = rtrim(trim((string)($row['middleInitial'] ?? '')), '.');
+            $lastName = trim((string)($row['lastName'] ?? ''));
+            $legacyName = trim((string)($row['name'] ?? ''));
+            if ($firstName === '' && $lastName === '' && $legacyName !== '') {
+                $parts = preg_split('/\s+/', $legacyName, 2);
+                $firstName = $parts[0] ?? '';
+                $lastName = $parts[1] ?? '';
             }
+            if ($firstName === '' || $lastName === '') {
+                respond(['error' => 'Worker first name and last name are required.'], 400);
+            }
+            $name = format_worker_name($firstName, $middleInitial, $lastName);
             $deletedAt = !empty($row['deletedAt']) ? date('Y-m-d H:i:s', strtotime((string)$row['deletedAt'])) : null;
             $overrideRate = ($row['overrideRate'] ?? '') === '' ? null : decimal_value($row['overrideRate'], 'Override rate');
             $positionId = nullable_id($row['positionId'] ?? null);
             $workerRateInputs[$row['id']] = ['positionId' => $positionId, 'overrideRate' => $overrideRate];
             $photoPath = normalize_photo($row['photo'] ?? '');
             $workerQuery->execute([
-                $row['id'], $name, $positionId, nullable_id($row['siteId'] ?? null),
+                $row['id'], $name, $firstName, $middleInitial, $lastName, $positionId, nullable_id($row['siteId'] ?? null),
                 $overrideRate, decimal_value($row['pcaBalance'] ?? 0, 'PCA balance'),
                 decimal_value($row['initialPcaBalance'] ?? $row['pcaBalance'] ?? 0, 'Initial PCA balance'),
                 trim((string)($row['phone'] ?? '')), trim((string)($row['address'] ?? '')),
@@ -361,7 +386,8 @@ try {
     if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         require_authenticated_user(false);
         $workers = $pdo->query(
-            'SELECT id, name, position_id AS positionId, site_id AS siteId, override_rate AS overrideRate,
+            'SELECT id, name, first_name AS firstName, middle_initial AS middleInitial, last_name AS lastName,
+                    position_id AS positionId, site_id AS siteId, override_rate AS overrideRate,
                     pca_balance AS pcaBalance, initial_pca_balance AS initialPcaBalance,
                     phone_number AS phone, address, emergency_contact AS emergencyContact,
                     photo_path AS photo, removal_reason AS removalReason, deleted_at AS deletedAt
