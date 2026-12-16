@@ -38,14 +38,24 @@ function auth_public_user(array $user): array
     return ['id' => (int)$user['id'], 'name' => $user['name'], 'email' => $user['email']];
 }
 
+function auth_is_local_request(): bool
+{
+    $remoteAddress = $_SERVER['REMOTE_ADDR'] ?? '';
+    return in_array($remoteAddress, ['127.0.0.1', '::1'], true);
+}
+
 function auth_is_local_setup_request(): bool
 {
     if (getenv('AMR_ALLOW_REMOTE_SETUP') === '1') {
         return true;
     }
 
-    $remoteAddress = $_SERVER['REMOTE_ADDR'] ?? '';
-    return in_array($remoteAddress, ['127.0.0.1', '::1'], true);
+    return auth_is_local_request();
+}
+
+function auth_auto_login_enabled(): bool
+{
+    return getenv('AMR_AUTO_LOGIN') === '1' && auth_is_local_request();
 }
 
 try {
@@ -66,11 +76,28 @@ try {
                 $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
             }
         }
+        if ($user === null && auth_auto_login_enabled()) {
+            if ($userCount === 0) {
+                $statement = $pdo->prepare('INSERT INTO app_users (id, name, email, password_hash) VALUES (1, ?, ?, ?)');
+                $statement->execute([
+                    'Test Admin',
+                    'test@amr.local',
+                    password_hash(bin2hex(random_bytes(16)), PASSWORD_DEFAULT),
+                ]);
+                $userCount = 1;
+            }
+            $user = $pdo->query('SELECT id, name, email FROM app_users ORDER BY id ASC LIMIT 1')->fetch() ?: null;
+            if ($user !== null) {
+                session_regenerate_id(true);
+                $_SESSION['user_id'] = (int)$user['id'];
+            }
+        }
         auth_respond([
             'setupRequired' => $userCount === 0,
             'authenticated' => $user !== null,
             'user' => $user === null ? null : auth_public_user($user),
             'csrfToken' => $_SESSION['csrf_token'],
+            'quickLoginAllowed' => auth_is_local_request(),
         ]);
     }
 
@@ -145,6 +172,33 @@ try {
         session_regenerate_id(true);
         $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
         auth_respond(['ok' => true]);
+    }
+
+    if ($action === 'quick_login') {
+        if (!auth_is_local_request()) {
+            auth_respond(['error' => 'Quick login is only available on localhost.'], 403);
+        }
+        if ($userCount === 0) {
+            $statement = $pdo->prepare('INSERT INTO app_users (id, name, email, password_hash) VALUES (1, ?, ?, ?)');
+            $statement->execute([
+                'Test Admin',
+                'test@amr.local',
+                password_hash(bin2hex(random_bytes(16)), PASSWORD_DEFAULT),
+            ]);
+        }
+        $user = $pdo->query('SELECT id, name, email FROM app_users ORDER BY id ASC LIMIT 1')->fetch() ?: null;
+        if ($user === null) {
+            auth_respond(['error' => 'No administrator account is available.'], 500);
+        }
+
+        session_regenerate_id(true);
+        $_SESSION['user_id'] = (int)$user['id'];
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        auth_respond([
+            'ok' => true,
+            'user' => auth_public_user($user),
+            'csrfToken' => $_SESSION['csrf_token'],
+        ]);
     }
 
     auth_respond(['error' => 'Unknown authentication action.'], 400);

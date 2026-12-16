@@ -23,6 +23,7 @@
   let dataLoading = true;
   let dataLoadError = "";
   let csrfToken = "";
+  let quickLoginAllowed = false;
   let activeFilters = { worker: "", position: "", site: "", from: "", to: "", pca: false };
 
   function emptyData() {
@@ -360,6 +361,7 @@
         <div class="form-field"><label for="auth-password">Password</label><input class="form-control" id="auth-password" name="password" type="password" autocomplete="${setupRequired ? "new-password" : "current-password"}" minlength="${setupRequired ? "12" : "1"}" required>${setupRequired ? `<small class="auth-hint">Use at least 12 characters. Store it safely; password reset is not configured.</small>` : ""}</div>
         ${setupRequired ? `<div class="form-field"><label for="auth-confirm-password">Confirm password</label><input class="form-control" id="auth-confirm-password" name="confirmPassword" type="password" autocomplete="new-password" minlength="12" required></div>` : ""}
         <button class="btn btn-primary auth-submit" type="submit">${setupRequired ? "Create admin account" : "Sign in"}</button>
+        ${quickLoginAllowed ? `<button class="btn auth-submit" type="button" id="quick-login-button">Quick login (Testing)</button>` : ""}
       </form>
       <p class="auth-footnote">Payroll data is restricted to the signed-in administrator.</p>
     </div>`;
@@ -369,6 +371,7 @@
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || "Could not check authentication status.");
     csrfToken = result.csrfToken || "";
+    quickLoginAllowed = Boolean(result.quickLoginAllowed);
     return result;
   }
   function enterApp(user) {
@@ -431,6 +434,35 @@
         showAuthScreen(status.setupRequired, error.message || "Authentication failed.");
       } catch (statusError) {
         showAuthScreen(false, statusError.message || error.message || "Authentication failed.");
+      }
+    }
+  }
+  async function submitQuickLogin(button) {
+    button.disabled = true;
+    button.textContent = "Signing in…";
+    try {
+      const response = await fetch("auth.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
+        body: JSON.stringify({ action: "quick_login" })
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.error || "Quick login failed.");
+      }
+      csrfToken = result.csrfToken || "";
+      enterApp(result.user);
+    } catch (error) {
+      console.error("Quick login failed.", error);
+      try {
+        const status = await fetchAuthStatus();
+        if (status.authenticated && status.user) {
+          enterApp(status.user);
+          return;
+        }
+        showAuthScreen(status.setupRequired, error.message || "Quick login failed.");
+      } catch (statusError) {
+        showAuthScreen(false, statusError.message || error.message || "Quick login failed.");
       }
     }
   }
@@ -1031,6 +1063,10 @@
     if (event.target.id !== "auth-form") return;
     event.preventDefault();
     submitAuthForm(event.target);
+  });
+  authScreen.addEventListener("click", event => {
+    const quickButton = event.target.closest("#quick-login-button");
+    if (quickButton) submitQuickLogin(quickButton);
   });
   document.getElementById("logout-button").addEventListener("click", signOut);
   pageContent.addEventListener("click", event => {

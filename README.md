@@ -38,6 +38,7 @@ If you already applied the earlier `migration_timesheet_days.sql` and the databa
 - Start the PHP app and open it in your browser. The first visitor sees the one-time administrator setup form. Create an account with a valid email address and a password of at least 12 characters.
 - Public registration is disabled. After setup, sign in with that administrator account. Keep the password safe; password reset and additional users are not currently provided.
 - For safety, the first administrator can only be created from the same computer that runs the app. If you have a controlled remote deployment, set `AMR_ALLOW_REMOTE_SETUP=1` only for the initial setup, create the administrator, then remove the setting.
+- For local testing only, set `AMR_AUTO_LOGIN=1` before starting the PHP server (`$env:AMR_AUTO_LOGIN="1"; php -S 127.0.0.1:8000`). This only works on `127.0.0.1` / `::1` and automatically signs into the admin account (creating a `Test Admin` account if `app_users` is empty). Leave it unset in production.
 - Sign out when finished. PHP session cookies are HTTP-only and use SameSite=Lax; use HTTPS in a public deployment.
 
 ## Run locally
