@@ -31,24 +31,26 @@
         <div class="about-team-grid">
           <article class="about-dev-card">
             <div class="about-dev-head">
-              <span class="about-dev-avatar">D1</span>
+              <span class="about-dev-avatar">AR</span>
               <div>
-                <h3>Developer Name 1</h3>
-                <span class="about-dev-role">Lead Developer &middot; Backend &amp; Schema</span>
+                <h3>Adrian Benedict D. Rivera</h3>
+                <span class="about-dev-role">Lead Developer &middot; Full-Stack &amp; Database</span>
               </div>
             </div>
             <p>Designed the MySQL database schema, Sunday–Saturday timesheet normalization, and PHP API endpoints.</p>
+            <a class="about-dev-link" href="https://ads-portfolio-mu.vercel.app" target="_blank" rel="noopener noreferrer">View portfolio &rarr;</a>
           </article>
 
           <article class="about-dev-card">
             <div class="about-dev-head">
-              <span class="about-dev-avatar">D2</span>
+              <span class="about-dev-avatar">JN</span>
               <div>
-                <h3>Developer Name 2</h3>
-                <span class="about-dev-role">Frontend &amp; UI Developer</span>
+                <h3>Jose Nolan Iglesia</h3>
+                <span class="about-dev-role">Full-Stack &amp; UI Developer</span>
               </div>
             </div>
             <p>Built the single-page payroll workspace, batch site attendance grid, and printable weekly payslip views.</p>
+            <a class="about-dev-link" href="https://josenolan-portfolio-ads.vercel.app" target="_blank" rel="noopener noreferrer">View portfolio &rarr;</a>
           </article>
 
           <article class="about-dev-card">
