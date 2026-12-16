@@ -26,7 +26,7 @@
       <div class="landing-container">
         <div class="landing-section-head">
           <h2>Development team</h2>
-          <p>Update the names and roles below in <code>about.php</code> to match your team.</p>
+          <p>The engineers and builders behind the AMR Payroll system.</p>
         </div>
         <div class="about-team-grid">
           <article class="about-dev-card">
@@ -55,13 +55,38 @@
 
           <article class="about-dev-card">
             <div class="about-dev-head">
-              <span class="about-dev-avatar">D3</span>
+              <span class="about-dev-avatar">JS</span>
               <div>
-                <h3>Developer Name 3</h3>
-                <span class="about-dev-role">QA &amp; Systems Integration</span>
+                <h3>Joebert Sotrina Sintoy</h3>
+                <span class="about-dev-role">Full-Stack &amp; Systems Integration</span>
               </div>
             </div>
             <p>Tested authentication flows, PCA balance calculations, rate snapshots, and local XAMPP deployment.</p>
+            <a class="about-dev-link" href="https://adsportfolio-six.vercel.app" target="_blank" rel="noopener noreferrer">View portfolio &rarr;</a>
+          </article>
+
+          <article class="about-dev-card">
+            <div class="about-dev-head">
+              <span class="about-dev-avatar">RB</span>
+              <div>
+                <h3>Rhon James Barcelona</h3>
+                <span class="about-dev-role">Backend &amp; API Developer</span>
+              </div>
+            </div>
+            <p>Built the landing and developer pages, modular PHP views, and responsive UI styling.</p>
+            <a class="about-dev-link" href="https://portfolio-ads-tawny.vercel.app" target="_blank" rel="noopener noreferrer">View portfolio &rarr;</a>
+          </article>
+
+          <article class="about-dev-card">
+            <div class="about-dev-head">
+              <span class="about-dev-avatar">KS</span>
+              <div>
+                <h3>Kitt Harley Sy</h3>
+                <span class="about-dev-role">Software Engineer &amp; Systems Developer</span>
+              </div>
+            </div>
+            <p>Implemented split worker name fields, Sun–Sat payroll quick-fill, and UI readability enhancements.</p>
+            <a class="about-dev-link" href="https://ubiquitous-queijadas-083ae0.netlify.app" target="_blank" rel="noopener noreferrer">View portfolio &rarr;</a>
           </article>
         </div>
       </div>

@@ -55,7 +55,7 @@
 
 .about-hero-copy { max-width: 680px; }
 .about-hero-copy h1 { margin: 0 0 16px; font: 800 42px/1.12 Arial,Helvetica,sans-serif; letter-spacing: -1px; color: var(--navy); }
-.about-team-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 18px; }
+.about-team-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; }
 .about-dev-card { background: #fff; border: 1px solid #e3e7f0; border-radius: 10px; padding: 22px; }
 .about-dev-head { display: flex; align-items: center; gap: 13px; margin-bottom: 14px; }
 .about-dev-avatar { width: 42px; height: 42px; flex: 0 0 42px; border-radius: 10px; display: grid; place-items: center; background: var(--purple-light); color: var(--purple); font: 800 14px Arial,Helvetica,sans-serif; }
