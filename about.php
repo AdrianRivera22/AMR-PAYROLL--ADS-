@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>About the Developers &middot; AMR Payroll</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="landing.css">
+</head>
+<body class="landing-screen">
+  <?php $landingPage = 'about'; require __DIR__ . '/landing_header.php'; ?>
+
+  <main>
+    <section class="landing-hero">
+      <div class="landing-container">
+        <div class="about-hero-copy">
+          <p class="landing-kicker">About the Developers</p>
+          <h1>The team behind AMR Payroll.</h1>
+          <p class="landing-lead">We built AMR Payroll as a fast, self-hosted payroll and site attendance system using Core PHP, MySQL, and vanilla JavaScript—designed to run reliably without heavy frameworks or external dependencies.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="landing-section">
+      <div class="landing-container">
+        <div class="landing-section-head">
+          <h2>Development team</h2>
+          <p>Update the names and roles below in <code>about.php</code> to match your team.</p>
+        </div>
+        <div class="about-team-grid">
+          <article class="about-dev-card">
+            <div class="about-dev-head">
+              <span class="about-dev-avatar">D1</span>
+              <div>
+                <h3>Developer Name 1</h3>
+                <span class="about-dev-role">Lead Developer &middot; Backend &amp; Schema</span>
+              </div>
+            </div>
+            <p>Designed the MySQL database schema, Sunday–Saturday timesheet normalization, and PHP API endpoints.</p>
+          </article>
+
+          <article class="about-dev-card">
+            <div class="about-dev-head">
+              <span class="about-dev-avatar">D2</span>
+              <div>
+                <h3>Developer Name 2</h3>
+                <span class="about-dev-role">Frontend &amp; UI Developer</span>
+              </div>
+            </div>
+            <p>Built the single-page payroll workspace, batch site attendance grid, and printable weekly payslip views.</p>
+          </article>
+
+          <article class="about-dev-card">
+            <div class="about-dev-head">
+              <span class="about-dev-avatar">D3</span>
+              <div>
+                <h3>Developer Name 3</h3>
+                <span class="about-dev-role">QA &amp; Systems Integration</span>
+              </div>
+            </div>
+            <p>Tested authentication flows, PCA balance calculations, rate snapshots, and local XAMPP deployment.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="landing-section landing-section-border">
+      <div class="landing-container">
+        <div class="landing-cycle-row">
+          <div class="landing-cycle-intro">
+            <h2>Engineering stack</h2>
+            <p>Built for clarity, low overhead, and straightforward maintenance.</p>
+          </div>
+          <dl class="about-stack-list">
+            <div>
+              <dt>Backend</dt>
+              <dd>Core PHP 8.1+ with PDO MySQL</dd>
+            </div>
+            <div>
+              <dt>Database</dt>
+              <dd>MySQL 8.0+ (<code>amr_payroll</code> normalized schema)</dd>
+            </div>
+            <div>
+              <dt>Frontend</dt>
+              <dd>HTML5, CSS3 &amp; Vanilla JavaScript</dd>
+            </div>
+            <div>
+              <dt>Security</dt>
+              <dd>Password hashing, HTTP-only sessions &amp; CSRF protection</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="landing-footer">
+    <div class="landing-container landing-footer-inner">
+      <div class="landing-footer-meta">
+        <strong>AMR Payroll</strong>
+        <span>Built by the development team &middot; Core PHP &amp; MySQL</span>
+      </div>
+      <a class="btn" href="index.php">Back to home</a>
+    </div>
+  </footer>
+  <script>
+    (function () {
+      const quickBtn = document.getElementById("landing-quick-login");
+      if (!quickBtn) return;
+      let csrfToken = "";
+      fetch("auth.php", { headers: { "Accept": "application/json" } })
+        .then(r => r.json())
+        .then(status => {
+          csrfToken = status.csrfToken || "";
+          if (status.quickLoginAllowed) quickBtn.hidden = false;
+        })
+        .catch(() => {});
+      quickBtn.addEventListener("click", async () => {
+        quickBtn.disabled = true;
+        quickBtn.textContent = "Signing in…";
+        try {
+          const res = await fetch("auth.php", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
+            body: JSON.stringify({ action: "quick_login" })
+          });
+          if (res.ok) {
+            window.location.href = "index.php";
+            return;
+          }
+        } catch (e) {}
+        quickBtn.disabled = false;
+        quickBtn.textContent = "Quick login";
+      });
+    })();
+  </script>
+</body>
+</html>
+

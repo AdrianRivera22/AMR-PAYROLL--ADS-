@@ -14,8 +14,10 @@
   const PAGE_NAMES = { overview: "Overview", workers: "Workers", payroll: "Weekly payroll", positions: "Positions", sites: "Work sites", deleted: "Removed workers" };
   const pageContent = document.getElementById("page-content");
   const dialog = document.getElementById("app-dialog");
+  const landingScreen = document.getElementById("landing-screen");
   const authScreen = document.getElementById("auth-screen");
   const appShell = document.getElementById("app-shell");
+  let setupRequiredState = false;
   let page = "overview";
   let currentWeek = previousWeekStart(new Date());
   let toastTimer;
@@ -347,10 +349,24 @@
     }
     pageContent.innerHTML = ({ overview: renderOverview, workers: renderWorkers, positions: renderPositions, sites: renderSites, payroll: renderPayroll, deleted: renderDeleted })[page]();
   }
+  function showLandingScreen(setupRequired) {
+    setupRequiredState = Boolean(setupRequired);
+    landingScreen.hidden = false;
+    authScreen.hidden = true;
+    authScreen.innerHTML = "";
+    appShell.hidden = true;
+    document.getElementById("landing-nav-cta").textContent = setupRequiredState ? "Admin setup" : "Sign in";
+    document.getElementById("landing-hero-cta").textContent = setupRequiredState ? "Set up admin account" : "Open payroll workspace";
+    document.getElementById("landing-bottom-cta").textContent = setupRequiredState ? "Create admin account" : "Sign in to AMR Payroll";
+    document.getElementById("landing-quick-login").hidden = !quickLoginAllowed;
+  }
   function showAuthScreen(setupRequired, message) {
+    setupRequiredState = Boolean(setupRequired);
+    landingScreen.hidden = true;
     authScreen.hidden = false;
     appShell.hidden = true;
     authScreen.innerHTML = `<div class="auth-card">
+      <button type="button" class="auth-back" id="auth-back-button">← Back to overview</button>
       <a class="brand auth-brand" href="#" aria-label="AMR Payroll"><span class="brand-mark">A</span><span><strong>AMR</strong><small>PAYROLL SYSTEM</small></span></a>
       <div class="auth-copy"><h1>${setupRequired ? "Set up your admin account" : "Welcome back"}</h1>
       <p>${setupRequired ? "Create the first and only administrator account to secure payroll access." : "Sign in to manage workers and payroll."}</p></div>
@@ -375,6 +391,7 @@
     return result;
   }
   function enterApp(user) {
+    landingScreen.hidden = true;
     authScreen.hidden = true;
     authScreen.innerHTML = "";
     appShell.hidden = false;
@@ -382,12 +399,14 @@
     initializeData();
   }
   async function initializeAuth() {
+    landingScreen.hidden = true;
     authScreen.hidden = false;
     authScreen.innerHTML = `<div class="auth-card"><div class="auth-copy"><h1>Connecting securely</h1><p>Checking payroll access…</p></div></div>`;
     try {
       const status = await fetchAuthStatus();
       if (status.authenticated && status.user) enterApp(status.user);
-      else showAuthScreen(status.setupRequired, "");
+      else if (new URLSearchParams(window.location.search).get("auth") === "1") showAuthScreen(status.setupRequired, "");
+      else showLandingScreen(status.setupRequired);
     } catch (error) {
       console.error("Could not check authentication status.", error);
       showAuthScreen(false, error.message || "Could not connect to the authentication service.");
@@ -1059,12 +1078,24 @@
     const button = event.target.closest("[data-page]");
     if (button) switchPage(button.dataset.page);
   });
+  landingScreen.addEventListener("click", event => {
+    if (event.target.closest("#landing-nav-cta, #landing-hero-cta, #landing-bottom-cta")) {
+      showAuthScreen(setupRequiredState, "");
+      return;
+    }
+    const quickButton = event.target.closest("#landing-quick-login");
+    if (quickButton) submitQuickLogin(quickButton);
+  });
   authScreen.addEventListener("submit", event => {
     if (event.target.id !== "auth-form") return;
     event.preventDefault();
     submitAuthForm(event.target);
   });
   authScreen.addEventListener("click", event => {
+    if (event.target.closest("#auth-back-button")) {
+      showLandingScreen(setupRequiredState);
+      return;
+    }
     const quickButton = event.target.closest("#quick-login-button");
     if (quickButton) submitQuickLogin(quickButton);
   });

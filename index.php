@@ -6,8 +6,10 @@
   <meta name="theme-color" content="#f5f7fb">
   <title>AMR Payroll</title>
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="landing.css">
 </head>
 <body>
+  <?php require __DIR__ . '/landing.php'; ?>
   <section id="auth-screen" class="auth-screen" hidden aria-live="polite"></section>
   <div id="app-shell" class="app-shell" hidden>
     <aside class="sidebar">
