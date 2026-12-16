@@ -23,6 +23,9 @@ CREATE TABLE IF NOT EXISTS sites (
 CREATE TABLE IF NOT EXISTS workers (
   id VARCHAR(40) PRIMARY KEY,
   name VARCHAR(160) NOT NULL,
+  first_name VARCHAR(80) NOT NULL DEFAULT '',
+  middle_initial VARCHAR(10) NOT NULL DEFAULT '',
+  last_name VARCHAR(80) NOT NULL DEFAULT '',
   position_id VARCHAR(40) NULL,
   site_id VARCHAR(40) NULL,
   override_rate DECIMAL(12,2) NULL,

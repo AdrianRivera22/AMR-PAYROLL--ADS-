@@ -507,38 +507,68 @@
     const min = options && options.min != null ? `min="${esc(options.min)}"` : "";
     const max = options && options.max != null ? `max="${esc(options.max)}"` : "";
     const accept = options && options.accept ? `accept="${esc(options.accept)}"` : "";
+    const maxlength = options && options.maxlength != null ? `maxlength="${esc(options.maxlength)}"` : "";
     const content = options && options.selectOptions
       ? `<select class="form-control" name="${esc(name)}" ${required}>${options.selectOptions}</select>`
       : inputType === "textarea"
         ? `<textarea class="form-control" name="${esc(name)}" ${placeholder}>${esc(value)}</textarea>`
-        : `<input class="form-control" type="${esc(inputType)}" name="${esc(name)}" value="${esc(value)}" ${placeholder} ${step} ${min} ${max} ${accept} ${required}>`;
+        : `<input class="form-control" type="${esc(inputType)}" name="${esc(name)}" value="${esc(value)}" ${placeholder} ${step} ${min} ${max} ${accept} ${maxlength} ${required}>`;
     return `<div class="form-field ${options && options.full ? "full" : ""}"><label>${esc(label)}</label>${content}</div>`;
+  }
+  function formatWorkerName(firstName, middleInitial, lastName) {
+    const first = String(firstName || "").trim();
+    const mi = String(middleInitial || "").trim().replace(/\.+$/, "");
+    const last = String(lastName || "").trim();
+    const parts = [first];
+    if (mi) parts.push(`${mi}.`);
+    if (last) parts.push(last);
+    return parts.join(" ").trim();
+  }
+  function splitWorkerName(person) {
+    if (!person) return { firstName: "", middleInitial: "", lastName: "" };
+    if (person.firstName || person.lastName) {
+      return {
+        firstName: String(person.firstName || "").trim(),
+        middleInitial: String(person.middleInitial || "").trim(),
+        lastName: String(person.lastName || "").trim()
+      };
+    }
+    const parts = String(person.name || "").trim().split(/\s+/).filter(Boolean);
+    return { firstName: parts[0] || "", middleInitial: "", lastName: parts.slice(1).join(" ") };
   }
   function showWorkerForm(person) {
     const editing = Boolean(person);
+    const nameParts = splitWorkerName(person);
     const positionOptions = selectOptions(data.positions, person && person.positionId, "Choose position", item => item.title);
     const siteOptions = selectOptions(data.sites, person && person.siteId, "Choose site", item => item.name);
     const body = `<div class="form-grid">
-      ${field("Full name", "name", person ? person.name : "", "text", { required: true })}
+      <div class="name-fields-row">
+        ${field("First name", "firstName", nameParts.firstName, "text", { required: true, maxlength: 80 })}
+        ${field("Middle initial (optional)", "middleInitial", nameParts.middleInitial, "text", { maxlength: 10, placeholder: "e.g. M" })}
+        ${field("Last name", "lastName", nameParts.lastName, "text", { required: true, maxlength: 80 })}
+      </div>
       ${field("Phone number", "phone", person ? person.phone : "", "tel")}
+      ${field("Emergency contact", "emergencyContact", person ? person.emergencyContact : "", "text")}
       ${field("Position (optional)", "positionId", "", "select", { selectOptions: positionOptions })}
       ${field("Work site (optional)", "siteId", "", "select", { selectOptions: siteOptions })}
       ${field("Override daily rate (optional)", "overrideRate", person && person.overrideRate != null ? person.overrideRate : "", "number", { step: "0.01", min: "0", placeholder: "Uses position default when blank" })}
       ${field("Opening PCA balance", "pcaBalance", person ? (person.initialPcaBalance != null ? person.initialPcaBalance : person.pcaBalance) : 0, "number", { step: "0.01", min: "0" })}
       ${field("Address", "address", person ? person.address : "", "textarea", { full: true })}
-      ${field("Emergency contact", "emergencyContact", person ? person.emergencyContact : "", "text")}
-      ${field("Worker photo", "photoFile", "", "file", { accept: "image/png,image/jpeg,image/webp" })}
+      ${field("Worker photo", "photoFile", "", "file", { full: true, accept: "image/png,image/jpeg,image/webp" })}
       ${person && person.photo ? `<div class="form-field full"><label>Current photo</label>${workerAvatar(person)}</div>` : ""}
     </div>`;
     openDialog(editing ? "Edit worker" : "Add worker", "Position and work site can be assigned now or updated later.", body, editing ? "Save changes" : "Add worker", form => {
-      const name = String(form.get("name") || "").trim();
+      const firstName = String(form.get("firstName") || "").trim();
+      const middleInitial = String(form.get("middleInitial") || "").trim().replace(/\.+$/, "");
+      const lastName = String(form.get("lastName") || "").trim();
       const positionId = String(form.get("positionId") || "");
       const siteId = String(form.get("siteId") || "");
-      if (!name || (positionId && !position(positionId)) || (siteId && !site(siteId))) { notify("Enter a worker name and choose valid assignments, or leave them blank for now."); return false; }
+      if (!firstName || !lastName || (positionId && !position(positionId)) || (siteId && !site(siteId))) { notify("Enter first and last name and choose valid assignments, or leave assignments blank."); return false; }
+      const name = formatWorkerName(firstName, middleInitial, lastName);
       const file = form.get("photoFile");
       const commit = photo => {
         const values = {
-          name, phone: String(form.get("phone") || "").trim(), positionId,
+          name, firstName, middleInitial, lastName, phone: String(form.get("phone") || "").trim(), positionId,
           siteId, overrideRate: form.get("overrideRate") === "" ? "" : number(form.get("overrideRate")),
             initialPcaBalance: number(form.get("pcaBalance")), address: String(form.get("address") || "").trim(),
           emergencyContact: String(form.get("emergencyContact") || "").trim()
@@ -606,7 +636,7 @@
     const entryMarkup = entry => `<div class="timesheet-entry" data-entry-row>
       <input type="hidden" name="entryId" value="${esc(entry.id)}">
       <label>Work date<input class="form-control" type="date" name="entryDate" value="${esc(entry.workDate)}" required></label>
-      <label>Hours worked<input class="form-control" type="number" name="entryHours" min="0" step="0.25" value="${esc(entry.hours)}" required></label>
+      <label>Hours worked<input class="form-control" type="number" name="entryHours" min="0" step="0.25" value="${esc(entry.hours)}" placeholder="—"></label>
       <label>Work site<select class="form-control" name="entrySite">${siteSelect(entry.siteId || "")}</select></label>
       <button class="btn btn-sm" type="button" data-remove-entry>Remove</button>
     </div>`;
@@ -617,7 +647,7 @@
       ${field("Week starting Sunday", "weekStart", selectedWeek, "date", { required: true })}
       <div class="form-field"><label>Effective daily rate</label><input id="effective-rate" class="form-control" type="number" name="effectiveRate" value="${esc(record ? record.effectiveRate : "")}" readonly required><small id="rate-source" class="rate-note">Select a worker</small></div>
       <div class="section-label">Work entries</div>
-      <div class="form-field full"><div class="notice">Enter actual hours worked after subtracting lunch (for example, 8 AM–5 PM less a 1-hour lunch = 8 hours). Eight hours equals one payable day unit; four hours equals 0.5 units. Special or makeup dates can be outside the regular week.</div><div id="timesheet-entries" class="timesheet-entries">${(record && record.days || []).map(entryMarkup).join("")}</div><button class="btn btn-sm" type="button" id="add-timesheet-entry">＋ Add work entry</button></div>
+      <div class="form-field full"><div class="notice">Enter actual hours worked after subtracting lunch (for example, 8 AM–5 PM less a 1-hour lunch = 8 hours). Eight hours equals one payable day unit; four hours equals 0.5 units. Special or makeup dates can be outside the regular week.</div><div id="timesheet-entries" class="timesheet-entries">${(record && record.days || []).map(entryMarkup).join("")}</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-sm" type="button" id="add-timesheet-entry">＋ Add work entry</button><button class="btn btn-sm" type="button" id="fill-weekdays-entry">Fill Sun–Sat</button></div></div>
       <div class="section-label">Allowance and deductions</div>
       ${field("Allowance amount", "allowanceAmount", record ? record.allowanceAmount : 0, "number", { min: "0", step: "0.01" })}
       ${field("Allowance type", "allowanceType", "", "select", { selectOptions: `<option value="">Choose type</option>${["Gas", "Load", "Others"].map(item => `<option value="${item}" ${record && record.allowanceType === item ? "selected" : ""}>${item}</option>`).join("")}` })}
@@ -681,14 +711,46 @@
       dialog.querySelector("#preview-pay").textContent = money(Math.round(pay * 100) / 100);
       dialog.querySelector("#preview-pca").textContent = money(balance);
     };
+    const nextEntryDate = fallbackDate => {
+      const dateInputs = entries.querySelectorAll('[name="entryDate"]');
+      const lastDate = dateInputs.length ? String(dateInputs[dateInputs.length - 1].value || "") : "";
+      if (!lastDate) return fallbackDate;
+      const parsed = new Date(`${lastDate}T00:00:00`);
+      if (Number.isNaN(parsed.getTime())) return fallbackDate;
+      parsed.setDate(parsed.getDate() + 1);
+      return isoDate(parsed);
+    };
     dialog.querySelector("#add-timesheet-entry").addEventListener("click", () => {
       const selected = workerForRecord(workerInput.value);
       addEntry({
         id: id(),
-        workDate: weekInput.value || isoDate(currentWeek),
+        workDate: nextEntryDate(weekInput.value || isoDate(currentWeek)),
         hours: "",
         siteId: selected ? selected.siteId || "" : ""
       });
+    });
+    dialog.querySelector("#fill-weekdays-entry").addEventListener("click", () => {
+      const week = weekInput.value ? isoDate(weekStart(new Date(`${weekInput.value}T00:00:00`))) : isoDate(currentWeek);
+      const selected = workerForRecord(workerInput.value);
+      const siteId = selected ? selected.siteId || "" : "";
+      entries.querySelectorAll("[data-entry-row]").forEach(row => {
+        const hoursField = row.querySelector('[name="entryHours"]');
+        if (hoursField && String(hoursField.value || "").trim() === "") {
+          row.remove();
+        }
+      });
+      const existingDates = new Set(
+        Array.from(entries.querySelectorAll('[name="entryDate"]')).map(input => String(input.value || ""))
+      );
+      let added = 0;
+      DAYS.forEach(day => {
+        const workDate = weekdayDate(week, day);
+        if (existingDates.has(workDate)) return;
+        addEntry({ id: id(), workDate, hours: "", siteId });
+        added++;
+      });
+      if (!added) notify("Sun–Sat entries are already listed.");
+      updatePreview();
     });
     entries.addEventListener("click", event => {
       const button = event.target.closest("[data-remove-entry]");
@@ -725,9 +787,9 @@
       const workDate = String(entryDates[index] || "");
       const hoursValue = String(entryHours[index] || "");
       const siteId = String(entrySites[index] || "");
-      if (!workDate && !hoursValue && !siteId) continue;
+      if ((!workDate && !hoursValue && !siteId) || hoursValue.trim() === "") continue;
       const parsedDate = new Date(`${workDate}T00:00:00`);
-      if (!workDate || Number.isNaN(parsedDate.getTime()) || isoDate(parsedDate) !== workDate || hoursValue === "" || number(hoursValue) < 0) {
+      if (!workDate || Number.isNaN(parsedDate.getTime()) || isoDate(parsedDate) !== workDate || number(hoursValue) < 0) {
         notify("Enter a valid work date and non-negative hours for every work entry.");
         return false;
       }
