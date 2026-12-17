@@ -88,6 +88,18 @@
             <p>Implemented split worker name fields, Sun–Sat payroll quick-fill, and UI readability enhancements.</p>
             <a class="about-dev-link" href="https://ubiquitous-queijadas-083ae0.netlify.app" target="_blank" rel="noopener noreferrer">View portfolio &rarr;</a>
           </article>
+
+          <article class="about-dev-card">
+            <div class="about-dev-head">
+              <span class="about-dev-avatar">EB</span>
+              <div>
+                <h3>Datu Emir C. Bahjin III</h3>
+                <span class="about-dev-role">QA Analyst &amp; Systems Tester</span>
+              </div>
+            </div>
+            <p>Verified end-to-end payroll workflows, edge-case validation, and system quality assurance.</p>
+            <a class="about-dev-link" href="https://emir-qa-portfolio.vercel.app" target="_blank" rel="noopener noreferrer">View portfolio &rarr;</a>
+          </article>
         </div>
       </div>
     </section>
